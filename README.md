@@ -4,29 +4,52 @@ Entry for the Long Tail hackathon (CoinGecko API x Superteam), Analytics track.
 
 ## Question
 
-Of the tokens launched on Solana, how many still have real liquidity after 7 and 30 days,
-and does it depend on the launchpad that created them?
+Of the tokens launched on Solana, how many are still listed and still hold real liquidity
+after 1, 3 and 7 days, and does it depend on the launchpad that created them?
 
 ## Status
 
-Work in progress. Probe 01 (data validity) comes first. The dashboard is built only if the
-data supports a sound study.
+Work in progress. Probe 01 (data validity) is done. A forward collector records new pools
+when they appear and re-checks the same pools later. The dashboard will read from the
+collector database.
 
-## Design
+## Why a forward study
 
-1. Probe 01 checks whether the CoinGecko onchain index keeps pools that died long ago.
-   If it does not, any retrospective survival study would be biased toward survivors.
-2. If dead pools are retained, cohorts are built retrospectively by pool age.
-3. If dead pools are pruned, the study switches to forward tracking: new pools are
-   sampled when they appear and followed over time.
-4. A live dashboard shows survival by launchpad, with sample sizes next to every number.
+Probe 01 sampled Solana pools by creation age (1, 7, 30 and 60 days) with the onchain pools
+megafilter. Its pre-registered rule (below) returned RETAINED. But that rule compared the share
+of low-reserve pools, not how many pools the index keeps. The creation timestamps of the samples
+show the index keeps far fewer old pools: the pools returned correspond to roughly 37,000 per
+day at 1 day of age, 12,000 at 7 days, 580 at 30 days and 290 at 60 days (rates derived from
+the creation times in each sample; launch volume also varies from day to day). A retrospective
+survival study built on that index would be biased toward survivors.
 
-## Definitions (proposed, to be confirmed before the study run)
+The rule was not changed after the result. This note records what it did not measure.
 
-- Alive pool: reserve_in_usd at or above 1,000 USD at the measurement time.
-- Healthy pool: reserve_in_usd at or above 10,000 USD.
-- Horizons: 7 and 30 days after pool creation.
-- Launchpad: the dex id reported for the pool.
+The study therefore records pools when they appear and follows the same pools afterwards.
+
+## Design (fixed before the first cohort was collected)
+
+1. The collector (scripts/02_collect_new_pools.py) polls the network's new pools every
+   30 seconds and stores each pool once: creation time, launchpad (dex id) and first reserve.
+2. Every poll is logged. A poll that does not overlap with the previous ones is flagged as a
+   possible coverage gap, so holes in the data are visible and not silent.
+3. The tracker re-queries the stored pools by address at 1, 3 and 7 days of age. A pool the
+   API no longer returns is recorded as absent.
+4. The dashboard reads the resulting tables and always shows the sample size next to a figure.
+
+## Definitions (fixed before any cohort outcome existed)
+
+- Listed: the pools by address endpoint still returns the pool.
+- Alive: listed and reserve_in_usd at or above 1,000 USD at the checkpoint. Figures at 100 and
+  10,000 USD are reported as sensitivity levels.
+- Primary metric: alive share over all tracked pools. A pool that disappeared from the index
+  counts as not alive. Secondary metric: alive share among listed pools.
+- Cohort: pools first seen within 60 minutes of their creation time.
+- Launchpad: the dex id. Launchpads with fewer than 200 pools in the cohort are grouped as other.
+- Checks made more than 12 hours after their checkpoint are excluded.
+- The 10,000 USD level proposed earlier as a healthy pool is kept only as a sensitivity level.
+  That choice was made after seeing the probe distribution (almost every pool is below it) and
+  before any cohort outcome existed.
 
 All values live in config.yaml. Results are never reported with thresholds chosen after
 looking at them.
@@ -46,16 +69,21 @@ The summary is written to results/probe_01_summary.json. Raw samples stay local 
 ## Setup
 
     python3 -m pip install pyyaml
-    cp .env.example .env        # then put your CoinGecko API key in .env
+    cp .env.example .env          # then put your CoinGecko API key in .env
     python3 scripts/01_data_validity_probe.py --dry-run
-    python3 scripts/01_data_validity_probe.py
+    python3 scripts/02_collect_new_pools.py --once      # one poll and a dry run of the checks
+    python3 scripts/02_collect_new_pools.py             # collector, runs until stopped
+    python3 scripts/03_recheck_cohort.py --dry-run      # how many checks are due
+    python3 scripts/04_status.py                        # volume, gaps, capture lag, checks
 
 The API key is read from the environment variable named in config.yaml. Never commit .env.
 
 ## How CoinGecko API is used
 
-The onchain pools megafilter endpoint (Analyst plan) provides Solana pools filtered by age,
-with reserve, volume and dex id. Pool OHLCV and holder data are planned for the study.
+- Onchain pools megafilter (Analyst plan): probe 01, pools sampled by creation age.
+- Onchain new pools by network: the collector, every new pool when it appears.
+- Onchain pools by address (multi): the tracker, whether each stored pool is still returned
+  and its reserve.
 
 ## How Solana is used
 
