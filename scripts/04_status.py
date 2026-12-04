@@ -60,5 +60,20 @@ def main():
         print('checks day', days, 'n', checked, 'listed_share_pct', round(100.0 * present / checked, 1))
 
 
+    # Amendment A1: the token is the unit.
+    distinct, unmapped = db.execute(
+        'select count(distinct base_token), sum(base_token is null) from pools where source = ?', ('new_pools',)).fetchone()
+    print('tokens (new_pools cohort)', distinct, 'pools without base_token', unmapped or 0)
+    print('top launchpads by token (dex of the earliest pool of the token)')
+    for dex, count in db.execute(
+            'select coalesce(dex_id, ?), count(*) from (select base_token, dex_id, min(created_at) from pools '
+            'where source = ? and base_token is not null group by base_token) group by 1 order by 2 desc limit 8',
+            ('unknown', 'new_pools')):
+        print('  ', dex, count)
+    for days, checked, present in db.execute(
+            'select checkpoint_days, count(*), sum(present) from token_checks '
+            'where base_token in (select base_token from pools where source = ?) group by 1 order by 1', ('new_pools',)):
+        print('token checks day', days, 'n', checked, 'listed_share_pct', round(100.0 * present / checked, 1))
+
 if __name__ == '__main__':
     main()
