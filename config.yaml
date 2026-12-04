@@ -96,3 +96,8 @@ study_a1:
   primary_unit_for_launchpad_comparison: token
   pool_level_metrics: secondary
   report_as: descriptive, one market regime, intervals by hour of launch
+# Analysis settings for amendment A1 (no outcome had been computed when these were written).
+analysis:
+  ci_z: 1.96
+  out_dir: data/analysis
+  file_stem: token_alive_by_launchpad
