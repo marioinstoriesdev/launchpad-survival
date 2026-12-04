@@ -1,0 +1,54 @@
+# All tunable values live here. Secrets are never stored in this file:
+# the API key is read from the environment variable named below (see .env.example).
+api:
+  base_url: https://pro-api.coingecko.com/api/v3
+  key_env_var: COINGECKO_API_KEY
+  header_name: x-cg-pro-api-key
+  timeout_s: 30
+  delay_between_calls_s: 0.2
+  max_retries: 4
+  backoff_base_s: 2
+
+network: solana
+
+# Study definitions (proposed, to be confirmed before the study run, not before this probe)
+study:
+  alive_reserve_usd: 1000
+  healthy_reserve_usd: 10000
+  horizons_days: [7, 30]
+  launchpad_key: dex_id
+
+# Probe 01 is a data-availability check, not a result of the study.
+# Question: does the index keep pools that died long ago?
+# Everything below was fixed before the first run.
+probe_01:
+  sort: pool_created_at_desc
+  pages_per_window: 50
+  reserve_thresholds_usd: [100, 1000, 10000]
+  windows:
+    - name: age_1d
+      hour_min: 24
+      hour_max: 48
+    - name: age_7d
+      hour_min: 168
+      hour_max: 192
+    - name: age_30d
+      hour_min: 720
+      hour_max: 744
+    - name: age_60d
+      hour_min: 1440
+      hour_max: 1464
+  # Decision rule. Share = pools with known reserve below threshold_usd / pools with known reserve.
+  #   fewer than min_n pools with known reserve in either window  -> INCONCLUSIVE_SAMPLE
+  #   share(reference_window) < min_ref_share                      -> INCONCLUSIVE_REFERENCE
+  #   share(test_window) >= min_ratio * share(reference_window)    -> RETAINED (dead pools stay in the index)
+  #   otherwise                                                    -> PRUNED (survivorship bias, use forward tracking)
+  decision:
+    reference_window: age_1d
+    test_window: age_30d
+    threshold_usd: 1000
+    min_n: 200
+    min_ref_share: 0.2
+    min_ratio: 0.5
+  output_dir: results
+  raw_dir: data
