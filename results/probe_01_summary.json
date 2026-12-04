@@ -1,0 +1,204 @@
+{
+  "decision_rule": {
+    "min_n": 200,
+    "min_ratio": 0.5,
+    "min_ref_share": 0.2,
+    "reference_window": "age_1d",
+    "test_window": "age_30d",
+    "threshold_usd": 1000
+  },
+  "network": "solana",
+  "reason": "dead-pool share in the test window is 76% of the reference share",
+  "run_utc": "2026-12-04T04:47:11Z",
+  "verdict": "RETAINED",
+  "windows": {
+    "age_1d": {
+      "created_first": "2026-12-03T04:03:25Z",
+      "created_last": "2026-12-03T04:40:54Z",
+      "median_reserve_usd": 1501.5949,
+      "n_known_reserve": 965,
+      "n_pools": 965,
+      "null_reserve_share": 0.0,
+      "pages_ok": 50,
+      "share_below_100": 0.3005181347150259,
+      "share_below_1000": 0.44974093264248705,
+      "share_below_10000": 0.9917098445595854,
+      "stopped_because": "completed",
+      "top_dexes": [
+        [
+          "pump-fun",
+          750
+        ],
+        [
+          "pumpswap",
+          72
+        ],
+        [
+          "stonkfun",
+          47
+        ],
+        [
+          "meteora-damm-v2",
+          45
+        ],
+        [
+          "meteora-dbc",
+          38
+        ],
+        [
+          "meteora",
+          4
+        ],
+        [
+          "raydium-launchlab",
+          4
+        ],
+        [
+          "raydium",
+          3
+        ]
+      ]
+    },
+    "age_30d": {
+      "created_first": "2026-11-03T04:55:12Z",
+      "created_last": "2026-11-04T04:43:10Z",
+      "median_reserve_usd": 1568.4654,
+      "n_known_reserve": 553,
+      "n_pools": 572,
+      "null_reserve_share": 0.033216783216783216,
+      "pages_ok": 29,
+      "share_below_100": 0.28028933092224234,
+      "share_below_1000": 0.3399638336347197,
+      "share_below_10000": 0.9041591320072333,
+      "stopped_because": "completed",
+      "top_dexes": [
+        [
+          "pump-fun",
+          181
+        ],
+        [
+          "meteora-damm-v2",
+          147
+        ],
+        [
+          "pumpswap",
+          127
+        ],
+        [
+          "stonkfun",
+          21
+        ],
+        [
+          "raydium",
+          20
+        ],
+        [
+          "manifest",
+          19
+        ],
+        [
+          "orca",
+          15
+        ],
+        [
+          "raydium-clmm",
+          15
+        ]
+      ]
+    },
+    "age_60d": {
+      "created_first": "2026-10-04T04:51:36Z",
+      "created_last": "2026-10-05T04:38:46Z",
+      "median_reserve_usd": 1802.64235,
+      "n_known_reserve": 282,
+      "n_pools": 283,
+      "null_reserve_share": 0.0035335689045936395,
+      "pages_ok": 15,
+      "share_below_100": 0.04609929078014184,
+      "share_below_1000": 0.1099290780141844,
+      "share_below_10000": 0.9219858156028369,
+      "stopped_because": "completed",
+      "top_dexes": [
+        [
+          "pumpswap",
+          94
+        ],
+        [
+          "pump-fun",
+          86
+        ],
+        [
+          "raydium",
+          36
+        ],
+        [
+          "meteora-damm-v2",
+          21
+        ],
+        [
+          "stonkfun",
+          14
+        ],
+        [
+          "raydium-clmm",
+          12
+        ],
+        [
+          "meteora-dbc",
+          7
+        ],
+        [
+          "orca",
+          5
+        ]
+      ]
+    },
+    "age_7d": {
+      "created_first": "2026-11-27T02:45:23Z",
+      "created_last": "2026-11-27T04:42:00Z",
+      "median_reserve_usd": 1561.0245,
+      "n_known_reserve": 966,
+      "n_pools": 969,
+      "null_reserve_share": 0.0030959752321981426,
+      "pages_ok": 50,
+      "share_below_100": 0.2712215320910973,
+      "share_below_1000": 0.35610766045548653,
+      "share_below_10000": 0.9720496894409938,
+      "stopped_because": "completed",
+      "top_dexes": [
+        [
+          "pump-fun",
+          708
+        ],
+        [
+          "pumpswap",
+          120
+        ],
+        [
+          "meteora-damm-v2",
+          90
+        ],
+        [
+          "meteora-dbc",
+          11
+        ],
+        [
+          "orca",
+          10
+        ],
+        [
+          "stonkfun",
+          7
+        ],
+        [
+          "raydium-clmm",
+          6
+        ],
+        [
+          "raydium-launchlab",
+          3
+        ]
+      ]
+    }
+  }
+}
