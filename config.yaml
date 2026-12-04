@@ -75,3 +75,24 @@ probe_01:
     min_ratio: 0.5
   output_dir: results
   raw_dir: data
+
+# Amendment A1 (2026-12-04 UTC), made before any forward-cohort day-1 result was computed.
+# Reason: the pool is the wrong unit. A token that graduates (pump-fun to pumpswap, meteora-dbc to
+# damm-v2, launchlab to raydium) empties its first pool and a pool-level rule counts the success as
+# a death. The pool-level fields above stay recorded and reported as secondary. Nothing above this
+# block, including probe_01, was changed.
+token_check:
+  multi_path: /onchain/networks/{network}/tokens/multi/{addresses}
+  batch_size: 30
+  max_per_pass: 5000
+  backfill_batch_size: 50
+study_a1:
+  unit: token
+  token_key: base_token of the pool, recorded at capture
+  launchpad_rule: dex_id of the earliest pool of the token seen by the collector
+  alive_rule: total_reserve_in_usd across all pools of the token >= study.alive_reserve_usd
+  absent_rule: token not returned by tokens/multi counts as not alive (primary) and is reported with and without (secondary)
+  unmapped_rule: pools captured before this amendment without a base_token are backfilled through pools/multi while still indexed, the rest are reported as unmapped and excluded
+  primary_unit_for_launchpad_comparison: token
+  pool_level_metrics: secondary
+  report_as: descriptive, one market regime, intervals by hour of launch

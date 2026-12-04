@@ -92,3 +92,25 @@ All pools and tokens analyzed are Solana pools indexed from Solana DEXes and lau
 ## Attribution
 
 Market data provided by the CoinGecko API.
+
+## Amendments
+
+Amendment A1 (2026-12-04 UTC, written before any day-1 result of the forward cohort was computed)
+
+Problem found in an independent review: the pool is the wrong unit. A token that graduates (pump-fun to pumpswap,
+meteora-dbc to meteora-damm-v2, raydium-launchlab to raydium) empties its first pool, so a pool-level rule counts the
+success as a death, and graduation pools show up as if they were launchpads. This could invert the main comparison.
+
+Changes, all recorded in config.yaml under token_check and study_a1 (nothing above them was edited, probe_01 included):
+- Unit: the token (base token of the pool, stored at capture). Pools captured before this amendment get their token
+  through a backfill while they are still indexed; the rest are reported as unmapped and excluded.
+- Launchpad of a token: dex_id of its earliest pool seen by the collector.
+- Alive: total reserve of the token across all its pools (tokens/multi, total_reserve_in_usd) at least the same
+  alive_reserve_usd as before. A token not returned counts as not alive in the primary metric and is also reported
+  without absent tokens, because absence can mean index pruning and not death.
+- Pool-level metrics keep being recorded and are reported as secondary.
+- Results are descriptive for one week and one market regime, with intervals by launch hour; no significance claims
+  across launchpads unless a contrast is registered first.
+
+Known limits that remain: absent from the index is not verified on chain, and the reported reserve is not independently
+validated, so the alive threshold is reported with its sensitivity values.

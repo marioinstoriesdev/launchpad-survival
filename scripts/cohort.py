@@ -44,6 +44,15 @@ create table if not exists checks (
   volume_h24 real,
   primary key (address, checkpoint_days)
 );
+create table if not exists token_checks (
+  base_token text,
+  checkpoint_days integer,
+  ts_utc text,
+  present integer,
+  total_reserve_usd real,
+  volume_h24 real,
+  primary key (base_token, checkpoint_days)
+);
 create index if not exists ix_pools_created on pools (created_at);
 '''
 
@@ -53,6 +62,11 @@ def init_db(path):
     db = sqlite3.connect(path, timeout=60)
     db.execute('pragma journal_mode = wal')
     db.executescript(SCHEMA)
+    columns = [row[1] for row in db.execute('pragma table_info(pools)')]
+    if 'base_token' not in columns:
+        db.execute('alter table pools add column base_token text')
+    db.execute('create index if not exists ix_pools_token on pools (base_token)')
+    db.commit()
     return db
 
 
@@ -66,6 +80,8 @@ def parse_pool(item):
         'name': attrs.get('name'),
         'reserve': common.to_float(attrs.get('reserve_in_usd')),
         'volume_h24': common.to_float((attrs.get('volume_usd') or {}).get('h24')),
+        'base_token': ((((item.get('relationships') or {}).get('base_token') or {}).get('data') or {})
+                       .get('id') or '').split('_', 1)[-1] or None,
     }
 
 
@@ -96,9 +112,10 @@ def poll_once(cfg, key, db):
             row = db.execute('select first_poll from pools where address = ?', (pool['address'],)).fetchone()
             if row is None:
                 db.execute(
-                    'insert into pools values (?,?,?,?,?,?,?,?,?)',
+                    'insert into pools (address, first_poll, first_seen_utc, created_at, dex_id, name, '
+                    'reserve_first, volume_h24_first, source, base_token) values (?,?,?,?,?,?,?,?,?,?)',
                     (pool['address'], poll_id, stamp, pool['created_at'], pool['dex_id'], pool['name'],
-                     pool['reserve'], pool['volume_h24'], 'new_pools'))
+                     pool['reserve'], pool['volume_h24'], 'new_pools', pool['base_token']))
                 fresh += 1
             elif row[0] is not None and 1 <= row[0] < poll_id:
                 prior += 1
@@ -171,6 +188,63 @@ def recheck_due(cfg, key, db, dry_run=False):
             db.commit()
             summary[days]['done'] += len(batch)
             time.sleep(cfg['api']['delay_between_calls_s'])
+    summary['tokens'] = recheck_tokens(cfg, key, db, dry_run)
+    return summary
+
+
+TOKEN_DUE_SQL = (
+    'select base_token, min(created_at) from pools '
+    'where base_token is not null and created_at is not null '
+    'group by base_token having min(created_at) <= ? '
+    'and base_token not in (select base_token from token_checks where checkpoint_days = ?) '
+    'order by min(created_at) limit ?')
+
+
+def fetch_tokens(cfg, key, mints):
+    path = cfg['token_check']['multi_path'].format(network=cfg['network'], addresses=','.join(mints))
+    code, body = common.call(cfg, key, path, {})
+    found = {}
+    if code == 200:
+        for item in body.get('data') or []:
+            attrs = item.get('attributes') or {}
+            if attrs.get('address'):
+                found[attrs['address']] = {
+                    'reserve': common.to_float(attrs.get('total_reserve_in_usd')),
+                    'volume_h24': common.to_float((attrs.get('volume_usd') or {}).get('h24'))}
+    return code, found
+
+
+def recheck_tokens(cfg, key, db, dry_run=False):
+    """Amendment A1: token-level re-check (total reserve across all pools of the token)."""
+    t = cfg['token_check']
+    size = t['batch_size']
+    summary = {}
+    for days in cfg['study']['checkpoints_days']:
+        cutoff = common.iso(common.now_utc() - datetime.timedelta(days=days))
+        due = db.execute(TOKEN_DUE_SQL, (cutoff, days, t['max_per_pass'])).fetchall()
+        summary[days] = {'due': len(due), 'done': 0, 'failed_batches': 0}
+        if dry_run:
+            continue
+        for start in range(0, len(due), size):
+            batch = due[start:start + size]
+            mints = [row[0] for row in batch]
+            code, found = fetch_tokens(cfg, key, mints)
+            if code == 200 and not found and len(batch) >= cfg['cohort']['suspect_batch_min_size']:
+                time.sleep(5)
+                code, found = fetch_tokens(cfg, key, mints)
+            if code != 200:
+                summary[days]['failed_batches'] += 1
+                continue
+            stamp = common.iso(common.now_utc())
+            for mint in mints:
+                token = found.get(mint)
+                db.execute(
+                    'insert or ignore into token_checks values (?,?,?,?,?,?)',
+                    (mint, days, stamp, 1 if token else 0,
+                     token['reserve'] if token else None, token['volume_h24'] if token else None))
+            db.commit()
+            summary[days]['done'] += len(batch)
+            time.sleep(cfg['api']['delay_between_calls_s'])
     return summary
 
 
@@ -187,7 +261,8 @@ def import_probe_cohort(cfg, db):
         if not row.get('created'):
             continue
         cursor = db.execute(
-            'insert or ignore into pools values (?,?,?,?,?,?,?,?,?)',
+            'insert or ignore into pools (address, first_poll, first_seen_utc, created_at, dex_id, name, '
+            'reserve_first, volume_h24_first, source) values (?,?,?,?,?,?,?,?,?)',
             (address, -1, run_utc, row['created'], row.get('dex'), None,
              row.get('reserve'), row.get('volume_h24'), source))
         added += cursor.rowcount
