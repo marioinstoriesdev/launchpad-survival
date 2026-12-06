@@ -78,13 +78,17 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
     <p><b>Read this before quoting a number.</b> This measure ("active") was chosen after the first day-1 results existed, so it is exploratory and not pre-registered (Amendment A2 below). It shows who is still trading, not who is economically alive. One week is one market regime and describes that week only. No claim is made across launchpads beyond the stated intervals.</p>
   </div>
 
+  <div class="card">
+    <p><b>Different populations, not a league table.</b> Launchpads differ in how a token starts. Tokens counted under a launchpad are those whose earliest pool was created there. Tokens that start on one launchpad and later move to another (a graduation) are counted under the first one, so a launchpad that mostly receives graduates and one that mostly creates tokens are not directly comparable. Read each bar as that launchpad's own cohort.</p>
+  </div>
+
   <h2>The registered measure and why it is only a diagnostic</h2>
   <p>The study registered "alive" as a total reserve of at least 1,000 USD. It is still computed and shown, next to a per-launchpad reserve diagnostic, because a chain check showed the reported reserve is not comparable across launchpads.</p>
   <div class="card scroll" id="diag"></div>
   <ul>
     <li><b>pump-fun:</b> the reported reserve on fresh curves (about 1,380 USD) equals the bonding curve virtual reserve while the real SOL held is zero to a few dollars.</li>
     <li><b>pumpswap:</b> the reported reserve disagrees with the SOL balance of the pool quote vault in both directions (for example 0.002 USD reported against about 70,000 USD held).</li>
-    <li>Sample: 12 pools per launchpad created in the last 24 hours, public RPC, read-only. Small and descriptive.</li>
+    <li>Sample: 12 pools per launchpad created in the last 24 hours, read from the chain. Small and descriptive.</li>
   </ul>
 
   <h2>Checkpoints 3 and 7 days</h2>
