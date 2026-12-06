@@ -145,3 +145,10 @@ validation:
   rpc_delay_s: 0.5
   print_rows: 8
   out_file: reserve_validation.json
+
+# Public results page (static), rebuilt hourly from the analysis output.
+dashboard:
+  template: templates/dashboard.html
+  out_html: /var/www/lps-pub/launchpad-survival.html
+  out_json: /opt/launchpad-survival/data/analysis/dashboard_data.json
+  lag_sample: 5000

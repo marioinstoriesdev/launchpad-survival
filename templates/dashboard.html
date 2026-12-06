@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad Survival - CoinGecko Long Tail hackathon entry</title>
+<meta name="description" content="Which Solana launchpads make tokens that are still trading a day, three days and a week later? A pre-registered forward study with live results. Data by CoinGecko API.">
+<meta property="og:title" content="Launchpad Survival - live results">
+<meta property="og:description" content="A forward cohort of new Solana tokens by launchpad, with intervals, amendments and limits stated. Data by CoinGecko API.">
+<link rel="icon" href="/mark.svg">
+<style>
+:root { --bg: #09090e; --card: #111119; --border: #1f1f30; --text: #ececf3; --muted: #9b9bb4; --green: #14f195; --purple: #9945ff; --warn: #ff6b3d; --track: #1a1a28; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { --bg: #f6f6fa; --card: #ffffff; --border: #dcdce8; --text: #14141f; --muted: #5a5a74; --green: #0a8f57; --purple: #6b2fd0; --warn: #c2410c; --track: #e9e9f2; }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; line-height: 1.6; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+header.top { border-bottom: 1px solid var(--border); }
+header.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 12px; }
+header.top a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+header.top a.brand { color: var(--text); font-weight: 800; letter-spacing: 0.02em; }
+header.top a.brand b { color: var(--green); }
+.badge { display: inline-block; margin: 32px 0 14px; padding: 5px 12px; border: 1px solid var(--green); border-radius: 999px; color: var(--green); font-size: 0.8rem; font-weight: 600; }
+h1 { font-size: clamp(1.9rem, 5.5vw, 3rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 800; }
+.lead { color: var(--muted); font-size: 1.05rem; margin: 16px 0 6px; max-width: 720px; }
+h2 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 40px 0 10px; }
+h3 { font-size: 1rem; margin: 20px 0 8px; }
+p { color: var(--muted); margin-bottom: 10px; }
+p b, li b { color: var(--text); }
+ul { margin: 6px 0 10px 20px; color: var(--muted); }
+li { margin-bottom: 5px; }
+a { color: var(--green); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin: 12px 0; }
+.card.note { border-color: var(--warn); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
+.stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.stat .v { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+.stat .l { font-size: 0.78rem; color: var(--muted); }
+.row { display: grid; grid-template-columns: 150px 1fr 64px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.row:last-child { border-bottom: 0; }
+.row .name { font-weight: 600; }
+.row .name small { display: block; font-weight: 400; color: var(--muted); font-size: 0.74rem; }
+.bar { position: relative; height: 14px; background: var(--track); border-radius: 7px; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--green); border-radius: 7px; opacity: .9; }
+.bar u { position: absolute; top: 3px; bottom: 3px; background: var(--text); opacity: .55; border-radius: 2px; text-decoration: none; }
+.row .pct { text-align: right; font-weight: 700; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+.tbl th, .tbl td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.tbl th:first-child, .tbl td:first-child { text-align: left; color: var(--text); font-weight: 600; }
+.scroll { overflow-x: auto; }
+.pending { color: var(--muted); font-style: italic; }
+.attr { margin-top: 18px; padding: 12px 16px; border: 1px solid var(--green); border-radius: 12px; color: var(--text); font-weight: 600; }
+footer { border-top: 1px solid var(--border); margin-top: 48px; padding: 22px 0 36px; font-size: 0.85rem; color: var(--muted); }
+footer .wrap { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 560px) { .row { grid-template-columns: 110px 1fr 52px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">CHAINLYTICS <b>VERIFY</b></a>
+  <a href="/results">Results</a>
+</div></header>
+<main class="wrap">
+  <span class="badge">CoinGecko x Superteam Long Tail hackathon - Analytics track</span>
+  <h1>Launchpad Survival</h1>
+  <p class="lead">Which Solana launchpads make tokens that are still trading a day, three days and a week later? A forward cohort of every new pool, re-checked later by token, with the rules and every amendment written down.</p>
+  <div class="attr">Data by CoinGecko API (onchain DEX endpoints). <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">coingecko.com/en/api</a></div>
+
+  <div class="stats" id="stats"></div>
+  <p id="updated" style="margin-top:10px;font-size:0.8rem"></p>
+
+  <h2>Day 1: tokens still trading, by launchpad</h2>
+  <p>Share of tokens whose total 24 hour volume across all their pools is at least the stated amount one day after creation. Bars show the share, the grey mark is the 95% Wilson interval. Only launchpads with at least the minimum token count are listed; the rest are grouped.</p>
+  <div class="card" id="day1"></div>
+
+  <div class="card note">
+    <p><b>Read this before quoting a number.</b> This measure ("active") was chosen after the first day-1 results existed, so it is exploratory and not pre-registered (Amendment A2 below). It shows who is still trading, not who is economically alive. One week is one market regime and describes that week only. No claim is made across launchpads beyond the stated intervals.</p>
+  </div>
+
+  <h2>The registered measure and why it is only a diagnostic</h2>
+  <p>The study registered "alive" as a total reserve of at least 1,000 USD. It is still computed and shown, next to a per-launchpad reserve diagnostic, because a chain check showed the reported reserve is not comparable across launchpads.</p>
+  <div class="card scroll" id="diag"></div>
+  <ul>
+    <li><b>pump-fun:</b> the reported reserve on fresh curves (about 1,380 USD) equals the bonding curve virtual reserve while the real SOL held is zero to a few dollars.</li>
+    <li><b>pumpswap:</b> the reported reserve disagrees with the SOL balance of the pool quote vault in both directions (for example 0.002 USD reported against about 70,000 USD held).</li>
+    <li>Sample: 12 pools per launchpad created in the last 24 hours, public RPC, read-only. Small and descriptive.</li>
+  </ul>
+
+  <h2>Checkpoints 3 and 7 days</h2>
+  <div class="card" id="later"></div>
+
+  <h2>Design, fixed before the first cohort</h2>
+  <ul>
+    <li><b>Forward cohort.</b> A collector records each new pool when it first appears and re-checks the same token later. Looking back at an index of old pools would miss the pools that were removed.</li>
+    <li><b>The token is the unit (Amendment A1).</b> A token that graduates to another pool would be scored as a death if pools were counted. Each token is counted once, assigned to the launchpad of its earliest pool.</li>
+    <li><b>Absent tokens</b> count as not alive in the registered measure and are also reported without them; absence can mean the index dropped the token.</li>
+    <li><b>Coverage.</b> Every poll is logged, possible gaps are flagged, capture lag is measured.</li>
+  </ul>
+
+  <h2>Amendments, in the order they happened</h2>
+  <ul>
+    <li><b>A1 (before any outcome was computed):</b> unit changed from pool to token; launchpad is that of the earliest pool.</li>
+    <li><b>A2 (post hoc, after day-1 results were seen):</b> the registered reserve measure was shown not to be comparable across launchpads by a chain check, so it became a diagnostic and the activity measure became the primary comparison. Disclosed in the repository README.</li>
+  </ul>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>One market regime. Descriptive, not predictive.</li>
+    <li>Volume can be wash trading; "active" is not "healthy".</li>
+    <li>Tokens that start directly on a launchpad are a different population from tokens that graduate from another one.</li>
+    <li>Absence from the index is not verified on chain.</li>
+  </ul>
+
+  <h2>Data and attribution</h2>
+  <p>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>. Chainlytics is not affiliated with CoinGecko or Superteam beyond entering their hackathon. This study is separate from the Chainlytics Verify product.</p>
+  <p>Entry in the <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data" target="_blank" rel="noopener">Long Tail hackathon</a>, Analytics track.</p>
+</main>
+<footer><div class="wrap">
+  <span>Chainlytics. Built on Solana. Data by CoinGecko API. Not financial advice.</span>
+  <span><a href="/">Chainlytics Verify</a> - <a href="/results">Results</a> - <a href="https://x.com/chainlytics_dev" target="_blank" rel="noopener">X</a></span>
+</div></footer>
+<script>
+var DATA = /*DATA*/null;
+(function () {
+  function el(id) { return document.getElementById(id); }
+  function pct(x) { return x === null || x === undefined ? 'n/a' : (x * 100).toFixed(1) + '%'; }
+  function num(x) { return x === null || x === undefined ? 'n/a' : Number(x).toLocaleString('en-US'); }
+  if (!DATA) { el('day1').innerHTML = '<p class="pending">No data yet.</p>'; return; }
+  var m = DATA.meta;
+  var cards = [
+    [num(m.tokens_in_cohort), 'tokens in the cohort'],
+    [num(m.polls_ok), 'collector polls, ' + num(m.polls_failed) + ' failed'],
+    [num(m.possible_gaps), 'possible coverage gaps flagged'],
+    [m.capture_lag_median_min === null ? 'n/a' : m.capture_lag_median_min + ' min', 'median capture lag']
+  ];
+  el('stats').innerHTML = cards.map(function (c) {
+    return '<div class="stat"><div class="v">' + c[0] + '</div><div class="l">' + c[1] + '</div></div>';
+  }).join('');
+  el('updated').textContent = 'Collecting since ' + m.first_poll_utc + '. Page generated ' + m.generated_utc + ' (UTC).';
+  var volKey = String(DATA.active_volume_usd[0]);
+  var d1 = DATA.checkpoints['1'];
+  if (d1 && d1.launchpads) {
+    var names = Object.keys(d1.launchpads);
+    var html = '<p style="margin-bottom:6px">Active = 24 hour volume of at least ' + volKey + ' USD, checkpoint 1 day, ' + num(d1.valid_checks) + ' valid checks.</p>';
+    names.forEach(function (n) {
+      var e = d1.launchpads[n], a = e.active[volKey];
+      var lo = a.ci_low === null ? 0 : a.ci_low * 100, hi = a.ci_high === null ? 0 : a.ci_high * 100;
+      html += '<div class="row"><div class="name">' + n + '<small>' + num(e.tokens) + ' tokens</small></div>' +
+        '<div class="bar"><i style="width:' + ((a.share || 0) * 100) + '%"></i><u style="left:' + lo + '%;width:' + Math.max(hi - lo, 0.6) + '%"></u></div>' +
+        '<div class="pct">' + pct(a.share) + '</div></div>';
+    });
+    el('day1').innerHTML = html;
+    var t = '<table class="tbl"><tr><th>Launchpad</th><th>Tokens</th><th>Active (' + volKey + ' USD)</th><th>Active at ' + DATA.active_volume_usd[1] + ' USD</th><th>Active at ' + DATA.active_volume_usd[2] + ' USD</th><th>Registered alive (reserve)</th><th>Median reserve USD</th><th>Zero or missing reserve</th></tr>';
+    names.forEach(function (n) {
+      var e = d1.launchpads[n];
+      t += '<tr><td>' + n + '</td><td>' + num(e.tokens) + '</td><td>' + pct(e.active[volKey].share) + '</td><td>' + pct(e.active[String(DATA.active_volume_usd[1])].share) + '</td><td>' + pct(e.active[String(DATA.active_volume_usd[2])].share) + '</td><td>' + pct(e.primary[String(DATA.alive_reserve_usd)].share) + '</td><td>' + num(e.reserve_diagnostic.median_reserve_usd) + '</td><td>' + pct(e.reserve_diagnostic.share_zero_or_missing) + '</td></tr>';
+    });
+    el('diag').innerHTML = t + '</table>';
+  } else {
+    el('day1').innerHTML = '<p class="pending">Day-1 checks are not available yet.</p>';
+  }
+  var later = '';
+  ['3', '7'].forEach(function (d) {
+    var b = DATA.checkpoints[d];
+    var ok = b && b.launchpads && Object.keys(b.launchpads).length > 0;
+    later += '<h3>' + d + ' days</h3>';
+    if (!ok) { later += '<p class="pending">Pending: tokens reach this checkpoint ' + d + ' days after creation. The cohort started on ' + m.first_poll_utc.slice(0, 10) + '.</p>'; return; }
+    var names = Object.keys(b.launchpads);
+    later += '<p>' + num(b.valid_checks) + ' valid checks.</p>';
+    names.forEach(function (n) {
+      var e = b.launchpads[n], a = e.active[volKey];
+      var lo = a.ci_low === null ? 0 : a.ci_low * 100, hi = a.ci_high === null ? 0 : a.ci_high * 100;
+      later += '<div class="row"><div class="name">' + n + '<small>' + num(e.tokens) + ' tokens</small></div>' +
+        '<div class="bar"><i style="width:' + ((a.share || 0) * 100) + '%"></i><u style="left:' + lo + '%;width:' + Math.max(hi - lo, 0.6) + '%"></u></div>' +
+        '<div class="pct">' + pct(a.share) + '</div></div>';
+    });
+  });
+  el('later').innerHTML = later;
+})();
+</script>
+</body>
+</html>
