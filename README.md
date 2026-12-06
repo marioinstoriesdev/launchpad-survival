@@ -128,5 +128,10 @@ validated, so the alive threshold is reported with its sensitivity values.
 - Honest status: this definition was chosen after day-1 results existed, so it is exploratory and not
   pre-registered. The A1 alive share is still computed and published next to it, with a per launchpad reserve
   diagnostic (median reserve and share of zero or missing).
-- A check of the reserve against vault balances on chain is still pending and, if it fails, the alive measure is
-  reported only as a diagnostic.
+- Chain check (scripts/07_validate_reserve.py, random sample of 12 pools per launchpad created in the last 24 hours,
+  public RPC, read-only): for pump-fun the reserve reported by CoinGecko (about 1,380 USD on fresh curves) equals the
+  virtual reserve of the bonding curve (30 virtual SOL) while the real SOL held is zero to a few dollars. For pumpswap
+  the reported reserve disagrees with the SOL balance of the pool quote vault in both directions (for example 0.002
+  USD reported against about 70,000 USD held, and 1,412 USD reported against about 160 USD held). The sample is
+  small and descriptive. Consequence: the A1 alive share is reported only as a diagnostic, the active measure is
+  the primary measure for comparing launchpads, and neither is claimed to measure economic survival of a token.

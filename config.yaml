@@ -135,3 +135,13 @@ ws_probe:
     G3: OnchainOHLCV
     G5: OnchainPoolStats
   output_path: data/ws_probe.json
+
+# Reserve validation against the chain (Amendment A2), read-only.
+validation:
+  rpc_url: https://api.mainnet-beta.solana.com
+  launchpads: [pump-fun, pumpswap]
+  sample_per_launchpad: 12
+  max_age_hours: 24
+  rpc_delay_s: 0.5
+  print_rows: 8
+  out_file: reserve_validation.json
