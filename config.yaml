@@ -96,8 +96,42 @@ study_a1:
   primary_unit_for_launchpad_comparison: token
   pool_level_metrics: secondary
   report_as: descriptive, one market regime, intervals by hour of launch
+study_a2:
+  status: post hoc, written after day-1 results had been seen
+  reason: total_reserve_in_usd is not comparable across launchpads (bonding curve launchpads report a near constant virtual reserve, several pools report zero)
+  active_rule: token volume_h24 across pools >= active_volume_usd at the checkpoint
+  active_volume_usd: [100, 1, 1000]
+  primary_for_launchpad_comparison: active (first value), the A1 alive share is kept and reported
 # Analysis settings for amendment A1 (no outcome had been computed when these were written).
 analysis:
   ci_z: 1.96
   out_dir: data/analysis
   file_stem: token_alive_by_launchpad
+# Probe 02 is an availability check of the CoinGecko WebSocket channels, not a result of the study.
+# Everything below was fixed before the first run. Nothing above this block was changed.
+ws_probe:
+  url: wss://stream.coingecko.com/v1
+  trending_path: /onchain/networks/{network}/trending_pools
+  trending_pools: 5
+  new_pools: 20
+  coin_ids: [bitcoin, solana]
+  vs_currencies: [usd]
+  ohlcv_intervals: [1s, 1m]
+  ohlcv_token: base
+  duration_s: 45
+  open_timeout_s: 15
+  recv_timeout_s: 5
+  max_messages: 20000
+  credit_per_message: 0.1
+  sample_per_channel: 2
+  ms_threshold: 100000000000
+  max_control_texts: 12
+  quiet_controls: [ping, welcome, confirm_subscription]
+  lag_channels: [OnchainTrade, OnchainSimpleTokenPrice, OnchainPoolStats]
+  channels:
+    C1: CGSimplePrice
+    G1: OnchainSimpleTokenPrice
+    G2: OnchainTrade
+    G3: OnchainOHLCV
+    G5: OnchainPoolStats
+  output_path: data/ws_probe.json

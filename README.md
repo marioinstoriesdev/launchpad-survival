@@ -114,3 +114,19 @@ Changes, all recorded in config.yaml under token_check and study_a1 (nothing abo
 
 Known limits that remain: absent from the index is not verified on chain, and the reported reserve is not independently
 validated, so the alive threshold is reported with its sensitivity values.
+
+### Amendment A2 (post hoc, written after the first day-1 results were seen)
+
+- Finding that triggered it: the reserve reported by CoinGecko is not comparable across launchpads. Bonding curve
+  launchpads (pump-fun, stonkfun, raydium-launchlab) report a near constant reserve of about 1,300 to 1,800 USD
+  from the first check, while pumpswap, meteora-dbc and meteora-damm-v2 report zero or no reserve for most tokens
+  that still trade. The alive threshold of Amendment A1 therefore measures the reporting convention of each
+  launchpad and not survival.
+- Added measure: active, a token with volume_h24 across its pools of at least 100 USD at the checkpoint
+  (sensitivity 1 and 1000 USD, all in config.yaml under study_a2). It is the primary measure for comparing
+  launchpads from this amendment on.
+- Honest status: this definition was chosen after day-1 results existed, so it is exploratory and not
+  pre-registered. The A1 alive share is still computed and published next to it, with a per launchpad reserve
+  diagnostic (median reserve and share of zero or missing).
+- A check of the reserve against vault balances on chain is still pending and, if it fails, the alive measure is
+  reported only as a diagnostic.

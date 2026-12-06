@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-'''Amendment A1 analysis: alive share per launchpad, with the token as the unit.
+'''Amendments A1 and A2 analysis: alive share per launchpad, with the token as the unit.
 
 Read-only on cohort.db. All rules come from config.yaml (study, study_a1, analysis).
 Per checkpoint it reports, for each launchpad with enough tokens (others are grouped):
@@ -51,6 +51,7 @@ def share(k, n, z):
 def main():
     cfg = common.load_config()
     study = cfg['study']
+    a2 = cfg['study_a2']
     z = cfg['analysis']['ci_z']
     path = option('--db') or os.path.join(common.ROOT, cfg['cohort']['db_path'])
     out_dir = option('--out') or os.path.join(common.ROOT, cfg['analysis']['out_dir'])
@@ -67,13 +68,13 @@ def main():
     thresholds = [study['alive_reserve_usd']] + list(study['sensitivity_reserve_usd'])
     result = {'unit': 'token', 'tokens_in_cohort': len(tokens), 'pools_without_base_token': unmapped,
               'alive_reserve_usd': study['alive_reserve_usd'], 'sensitivity_usd': study['sensitivity_reserve_usd'],
-              'min_tokens_per_launchpad': study['min_pools_per_launchpad'], 'checkpoints': {}}
+              'min_tokens_per_launchpad': study['min_pools_per_launchpad'], 'active_volume_usd': a2['active_volume_usd'], 'checkpoints': {}}
     rows_csv = []
 
     for days in study['checkpoints_days']:
         valid, late = [], 0
-        for token, ts, present, reserve in db.execute(
-                'select base_token, ts_utc, present, total_reserve_usd from token_checks where checkpoint_days = ?', (days,)):
+        for token, ts, present, reserve, volume in db.execute(
+                'select base_token, ts_utc, present, total_reserve_usd, volume_h24 from token_checks where checkpoint_days = ?', (days,)):
             if token not in tokens:
                 continue
             dex, created = tokens[token]
@@ -82,27 +83,37 @@ def main():
             if delay_h < 0 or delay_h > limit_h:
                 late += 1
                 continue
-            valid.append((dex, present, reserve))
+            valid.append((dex, present, reserve, volume))
         counts = {}
-        for dex, _, _ in valid:
+        for dex, _, _, _ in valid:
             counts[dex] = counts.get(dex, 0) + 1
         group = {}
-        for dex, present, reserve in valid:
+        for dex, present, reserve, volume in valid:
             name = dex if counts[dex] >= study['min_pools_per_launchpad'] else study['other_group_label']
-            group.setdefault(name, []).append((present, reserve))
+            group.setdefault(name, []).append((present, reserve, volume))
         block = {'valid_checks': len(valid), 'excluded_late_or_early': late, 'launchpads': {}}
         for name, items in sorted(group.items(), key=lambda kv: -len(kv[1])):
             n = len(items)
-            listed = [r for p, r in items if p]
+            listed = [r for p, r, v in items if p]
             entry = {'tokens': n, 'listed': len(listed), 'primary': {}, 'secondary_listed': {}}
             for usd in thresholds:
-                alive = sum(1 for p, r in items if p and r is not None and r >= usd)
+                alive = sum(1 for p, r, v in items if p and r is not None and r >= usd)
                 entry['primary'][str(usd)] = share(alive, n, z)
                 alive_listed = sum(1 for r in listed if r is not None and r >= usd)
                 entry['secondary_listed'][str(usd)] = share(alive_listed, len(listed), z)
+            entry['active'] = {}
+            for vol_usd in a2['active_volume_usd']:
+                act = sum(1 for p, r, v in items if p and v is not None and v >= vol_usd)
+                entry['active'][str(vol_usd)] = share(act, n, z)
+            reserves = sorted(r for p, r, v in items if p and r is not None)
+            entry['reserve_diagnostic'] = {
+                'median_reserve_usd': round(reserves[len(reserves) // 2], 2) if reserves else None,
+                'share_zero_or_missing': round(sum(1 for p, r, v in items if not p or not r) / n, 4)}
             block['launchpads'][name] = entry
             prim = entry['primary'][str(study['alive_reserve_usd'])]
-            rows_csv.append([days, name, n, len(listed), prim['k'], prim['share'], prim['ci_low'], prim['ci_high']])
+            act_main = entry['active'][str(a2['active_volume_usd'][0])]
+            rows_csv.append([days, name, n, len(listed), prim['k'], prim['share'], prim['ci_low'], prim['ci_high'],
+                             act_main['k'], act_main['share'], act_main['ci_low'], act_main['ci_high']])
         result['checkpoints'][str(days)] = block
 
     os.makedirs(out_dir, exist_ok=True)
@@ -111,7 +122,8 @@ def main():
         json.dump(result, handle, indent=2)
     with open(os.path.join(out_dir, stem + '.csv'), 'w', newline='') as handle:
         writer = csv.writer(handle)
-        writer.writerow(['checkpoint_days', 'launchpad', 'tokens', 'listed', 'alive', 'alive_share', 'ci_low', 'ci_high'])
+        writer.writerow(['checkpoint_days', 'launchpad', 'tokens', 'listed', 'alive', 'alive_share', 'ci_low', 'ci_high',
+                         'active', 'active_share', 'active_ci_low', 'active_ci_high'])
         writer.writerows(rows_csv)
     for days, block in result['checkpoints'].items():
         print('checkpoint', days, 'valid checks', block['valid_checks'], 'excluded', block['excluded_late_or_early'],
