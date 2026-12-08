@@ -2,6 +2,10 @@
 
 Entry for the Long Tail hackathon (CoinGecko API x Superteam), Analytics track.
 
+## Live results
+
+https://chainlytics.dev/launchpad-survival  (rebuilt hourly by scripts/08_build_dashboard.py; Data by CoinGecko API)
+
 ## Question
 
 Of the tokens launched on Solana, how many are still listed and still hold real liquidity
@@ -75,6 +79,9 @@ The summary is written to results/probe_01_summary.json. Raw samples stay local 
     python3 scripts/02_collect_new_pools.py             # collector, runs until stopped
     python3 scripts/03_recheck_cohort.py --dry-run      # how many checks are due
     python3 scripts/04_status.py                        # volume, gaps, capture lag, checks
+    python3 scripts/06_analyze_tokens.py                # read-only analysis by launchpad, writes data/analysis/
+    python3 scripts/07_validate_reserve.py              # compares reported reserves with the chain (Solana RPC in config.yaml)
+    python3 scripts/08_build_dashboard.py               # static results page (output path in config.yaml)
 
 The API key is read from the environment variable named in config.yaml. Never commit .env.
 
@@ -84,10 +91,15 @@ The API key is read from the environment variable named in config.yaml. Never co
 - Onchain new pools by network: the collector, every new pool when it appears.
 - Onchain pools by address (multi): the tracker, whether each stored pool is still returned
   and its reserve.
+- Onchain tokens by address (multi): the token-level check at 1, 3 and 7 days (total reserve and 24 hour volume
+  of the token across all its pools). This is what the analysis counts.
 
 ## How Solana is used
 
 All pools and tokens analyzed are Solana pools indexed from Solana DEXes and launchpads.
+The validation script reads the bonding curve accounts and the pool vaults directly from Solana (getAccountInfo,
+getTokenAccountBalance) and compares them with what the index reports. That check is what showed the reported
+reserve is not comparable across launchpads (Amendment A2).
 
 ## Attribution
 
