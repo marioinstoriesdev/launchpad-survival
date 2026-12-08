@@ -1,9 +1,18 @@
 # All tunable values live here. Secrets are never stored in this file:
 # the API key is read from the environment variable named below (see .env.example).
 api:
-  base_url: https://pro-api.coingecko.com/api/v3
+  # Which CoinGecko key you have. demo = free Demo key, pro = any paid plan. The environment variable
+  # COINGECKO_PLAN overrides this value. Probe 01 uses the pools megafilter, a paid endpoint.
+  plan: pro
+  plans:
+    pro:
+      base_url: https://pro-api.coingecko.com/api/v3
+      header_name: x-cg-pro-api-key
+    demo:
+      base_url: https://api.coingecko.com/api/v3
+      header_name: x-cg-demo-api-key
   key_env_var: COINGECKO_API_KEY
-  header_name: x-cg-pro-api-key
+  plan_env_var: COINGECKO_PLAN
   timeout_s: 30
   delay_between_calls_s: 0.2
   max_retries: 4
@@ -140,15 +149,44 @@ ws_probe:
 validation:
   rpc_url: https://api.mainnet-beta.solana.com
   launchpads: [pump-fun, pumpswap]
-  sample_per_launchpad: 12
+  sample_per_launchpad: 50
   max_age_hours: 24
   rpc_delay_s: 0.5
+  rpc_timeout_s: 20
   print_rows: 8
   out_file: reserve_validation.json
+  # Amendment A3: pumpswap pools are read on both sides, after checking that the quote mint is wrapped SOL.
+  wsol_mint: So11111111111111111111111111111111111111112
+  pump_fun_virtual_sol_range: [25, 120]
+  ratio_anomaly_range: [0.5, 2.0]
 
 # Public results page (static), rebuilt hourly from the analysis output.
+# Paths are relative to the repository unless absolute. A deployment sets the environment variables
+# named below (the live site uses them), so a fresh clone writes inside data/.
 dashboard:
   template: templates/dashboard.html
-  out_html: /var/www/lps-pub/launchpad-survival.html
-  out_json: /opt/launchpad-survival/data/analysis/dashboard_data.json
+  out_html: data/public/launchpad-survival.html
+  out_json: data/analysis/dashboard_data.json
+  out_html_env_var: LPS_OUT_HTML
+  out_json_env_var: LPS_OUT_JSON
   lag_sample: 5000
+
+# Snapshot of the token-level checks, so anyone can rebuild the analysis and the page without an API key.
+# Too large for git: it is attached to each GitHub release (see README, Reproduce without a key).
+snapshot:
+  path: data/snapshot/token_checks.csv.gz
+
+# Amendment A3 (2026-12-08 UTC, post hoc, written after day-1 and day-3 results had been seen, after an
+# independent review). Nothing above this block that defines a measure was changed.
+study_a3:
+  status: post hoc, disclosed; applies to every checkpoint, including those already published
+  cohort_rule: token kept only if its earliest pool was first seen within study.max_capture_lag_min of creation (the
+    registered cohort rule, which the A1 analysis did not apply)
+  graduation_venues: [pumpswap, meteora-damm-v2, raydium, raydium-cpmm, raydium-clmm, meteora]
+  graduation_rule: tokens whose earliest pool is on a graduation venue are reported in a separate block, not compared
+    with launchpads, because many of them started on a launchpad before the collector saw them
+  group_rule: launchpad groups are fixed once from the whole cohort, not recomputed per checkpoint
+  interval_rule: cluster bootstrap by launch hour (the interval A1 promised); the Wilson interval is kept as a naive reference
+  bootstrap_replicates: 2000
+  bootstrap_seed: 20261208
+  bootstrap_level: 0.95

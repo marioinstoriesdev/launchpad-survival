@@ -13,9 +13,12 @@ after 1, 3 and 7 days, and does it depend on the launchpad that created them?
 
 ## Status
 
-Work in progress. Probe 01 (data validity) is done. A forward collector records new pools
-when they appear and re-checks the same pools later. The dashboard will read from the
-collector database.
+Running. Probe 01 (data validity) is done. The forward collector has recorded every new
+Solana pool since 2026-12-01 and re-checks each token at 1, 3 and 7 days. The live page is
+rebuilt hourly from the collector database. Three amendments are disclosed below (A1, A2, A3);
+A2 and A3 were written after results had been seen.
+
+Demo video (3 minutes): link added with the submission.
 
 ## Why a forward study
 
@@ -81,9 +84,27 @@ The summary is written to results/probe_01_summary.json. Raw samples stay local 
     python3 scripts/04_status.py                        # volume, gaps, capture lag, checks
     python3 scripts/06_analyze_tokens.py                # read-only analysis by launchpad, writes data/analysis/
     python3 scripts/07_validate_reserve.py              # compares reported reserves with the chain (Solana RPC in config.yaml)
-    python3 scripts/08_build_dashboard.py               # static results page (output path in config.yaml)
+    python3 scripts/08_build_dashboard.py               # static results page (output paths in config.yaml)
 
 The API key is read from the environment variable named in config.yaml. Never commit .env.
+
+CoinGecko plan: set api.plan in config.yaml (or the environment variable COINGECKO_PLAN) to demo for a
+free Demo key or pro for a paid key. The collector and the checks work with both; probe 01 needs the
+pools megafilter, which is a paid endpoint. A 401 or 403 stops the script with a message naming the plan.
+
+Output paths: the page and its JSON go to data/public/ and data/analysis/ by default. The live site sets
+LPS_OUT_HTML and LPS_OUT_JSON (names in config.yaml, block dashboard) to write elsewhere.
+
+## Reproduce without a key
+
+Each GitHub release carries a snapshot of the token-level checks (token_checks.csv.gz: token, launchpad,
+creation and first-seen time, and each check). With it no API key and no collector are needed:
+
+    mkdir -p data/snapshot && cp token_checks.csv.gz data/snapshot/
+    python3 scripts/06_analyze_tokens.py --snapshot data/snapshot/token_checks.csv.gz
+    python3 scripts/08_build_dashboard.py    # page in data/public/launchpad-survival.html
+
+The live deployment writes the snapshot with python3 scripts/06_analyze_tokens.py --write-snapshot.
 
 ## How CoinGecko API is used
 
@@ -147,3 +168,24 @@ validated, so the alive threshold is reported with its sensitivity values.
   USD reported against about 70,000 USD held, and 1,412 USD reported against about 160 USD held). The sample is
   small and descriptive. Consequence: the A1 alive share is reported only as a diagnostic, the active measure is
   the primary measure for comparing launchpads, and neither is claimed to measure economic survival of a token.
+
+### Amendment A3 (2026-12-08 UTC, post hoc, written after day-1 and day-3 results had been seen)
+
+Trigger: an independent review of the code against this README. Everything is in config.yaml under study_a3 and
+validation; no measure defined above was changed.
+
+- The registered cohort rule (pools first seen within 60 minutes of creation) had not been applied by the A1
+  analysis. It is now applied, and the number of tokens excluded for late capture is published.
+- Graduation venues (pumpswap, meteora-damm-v2, raydium pools and similar, list in config.yaml) are reported in a
+  separate block. Many of their tokens started on a launchpad before the collector saw them, so they are not a
+  launchpad population and are not compared with launchpads.
+- Launchpad groups are fixed once from the whole cohort. Before, groups were recomputed per checkpoint, so a
+  launchpad could move in and out of the other group between checkpoints.
+- Intervals: a cluster bootstrap by launch hour, the interval A1 promised. The Wilson interval, which treats
+  tokens as independent, is kept in the JSON as a naive reference.
+- Chain check: 50 pools per launchpad; for pumpswap the mints are read first, both vaults are read when the quote
+  mint is wrapped SOL, and the reported reserve is compared with the two-sided value. The earlier check compared a
+  two-sided figure with one vault, which explains part of the disagreement reported under A2. Results are published
+  as ratios with flags and RPC error counts. For pump-fun the earlier sample showed the reported reserve at about 0.8
+  times the virtual reserve, not equal to it.
+- Consequence: every published figure changes, including those shown before this amendment.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Launchpad Survival - CoinGecko Long Tail hackathon entry</title>
-<meta name="description" content="Which Solana launchpads make tokens that are still trading a day, three days and a week later? A pre-registered forward study with live results. Data by CoinGecko API.">
+<meta name="description" content="Which Solana launchpads make tokens that are still trading a day, three days and a week later? A forward cohort study with live results, every amendment disclosed. Data by CoinGecko API.">
 <meta property="og:title" content="Launchpad Survival - live results">
 <meta property="og:description" content="A forward cohort of new Solana tokens by launchpad, with intervals, amendments and limits stated. Data by CoinGecko API.">
 <link rel="icon" href="/mark.svg">
@@ -71,7 +71,7 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
   <p id="updated" style="margin-top:10px;font-size:0.8rem"></p>
 
   <h2>Day 1: tokens still trading, by launchpad</h2>
-  <p>Share of tokens whose total 24 hour volume across all their pools is at least the stated amount one day after creation. Bars show the share, the grey mark is the 95% Wilson interval. Only launchpads with at least the minimum token count are listed; the rest are grouped.</p>
+  <p>Share of tokens whose total 24 hour volume across all their pools is at least the stated amount one day after creation. Bars show the share, the grey mark is the 95% interval from a cluster bootstrap by launch hour (tokens launched in the same hour share market conditions, so they are not independent). Only launchpads with at least the minimum token count are listed; the rest are grouped. Graduation venues are shown separately below.</p>
   <div class="card" id="day1"></div>
 
   <div class="card note">
@@ -79,17 +79,17 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
   </div>
 
   <div class="card">
-    <p><b>Different populations, not a league table.</b> Launchpads differ in how a token starts. Tokens counted under a launchpad are those whose earliest pool was created there. Tokens that start on one launchpad and later move to another (a graduation) are counted under the first one, so a launchpad that mostly receives graduates and one that mostly creates tokens are not directly comparable. Read each bar as that launchpad's own cohort.</p>
+    <p><b>Different populations, not a league table.</b> A token is counted under the launchpad of its earliest pool, and only if the collector saw that pool within the registered capture window after creation. Venues where tokens usually arrive after graduating (for example pumpswap) are not launchpads in this comparison: many of their tokens started elsewhere before the collector saw them, so they are shown in their own block and never ranked against launchpads.</p>
   </div>
+
+  <h2>Graduation venues, day 1 (not compared with launchpads)</h2>
+  <div class="card" id="venues"></div>
 
   <h2>The registered measure and why it is only a diagnostic</h2>
   <p>The study registered "alive" as a total reserve of at least 1,000 USD. It is still computed and shown, next to a per-launchpad reserve diagnostic, because a chain check showed the reported reserve is not comparable across launchpads.</p>
   <div class="card scroll" id="diag"></div>
-  <ul>
-    <li><b>pump-fun:</b> the reported reserve on fresh curves (about 1,380 USD) equals the bonding curve virtual reserve while the real SOL held is zero to a few dollars.</li>
-    <li><b>pumpswap:</b> the reported reserve disagrees with the SOL balance of the pool quote vault in both directions (for example 0.002 USD reported against about 70,000 USD held).</li>
-    <li>Sample: 12 pools per launchpad created in the last 24 hours, read from the chain. Small and descriptive.</li>
-  </ul>
+  <div class="card scroll" id="val"></div>
+  <p>Ratio = reserve reported by the index divided by the value read from Solana (pump-fun: the bonding curve virtual reserve; pumpswap: both pool vaults, after checking the quote mint is wrapped SOL). A ratio near 1 means the index matches the chain. Pools with an unexpected layout or orientation and RPC errors are counted, never dropped.</p>
 
   <h2>Checkpoints 3 and 7 days</h2>
   <div class="card" id="later"></div>
@@ -106,6 +106,7 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
   <ul>
     <li><b>A1 (before any outcome was computed):</b> unit changed from pool to token; launchpad is that of the earliest pool.</li>
     <li><b>A2 (post hoc, after day-1 results were seen):</b> the registered reserve measure was shown not to be comparable across launchpads by a chain check, so it became a diagnostic and the activity measure became the primary comparison. Disclosed in the repository README.</li>
+    <li><b>A3 (post hoc, after an independent review):</b> the registered capture window is now applied (it had been left out), graduation venues are reported apart from launchpads, launchpad groups are fixed once for all checkpoints, intervals are a cluster bootstrap by launch hour, and the chain check reads both sides of each pumpswap pool with a larger sample. It changes every published figure, including earlier ones.</li>
   </ul>
 
   <h2>Limits</h2>
@@ -134,7 +135,7 @@ var DATA = /*DATA*/null;
   if (!DATA) { el('day1').innerHTML = '<p class="pending">No data yet.</p>'; return; }
   var m = DATA.meta;
   var cards = [
-    [num(m.tokens_in_cohort), 'tokens in the cohort'],
+    [num(m.tokens_in_cohort), 'tokens in the cohort (' + num(m.excluded_late_capture) + ' seen too late, excluded)'],
     [num(m.polls_ok), 'collector polls, ' + num(m.polls_failed) + ' failed'],
     [num(m.possible_gaps), 'possible coverage gaps flagged'],
     [m.capture_lag_median_min === null ? 'n/a' : m.capture_lag_median_min + ' min', 'median capture lag']
@@ -144,18 +145,29 @@ var DATA = /*DATA*/null;
   }).join('');
   el('updated').textContent = 'Collecting since ' + m.first_poll_utc + '. Page generated ' + m.generated_utc + ' (UTC).';
   var volKey = String(DATA.active_volume_usd[0]);
+  function lohi(a) {
+    var lo = a.boot_low !== null && a.boot_low !== undefined ? a.boot_low : a.ci_low;
+    var hi = a.boot_high !== null && a.boot_high !== undefined ? a.boot_high : a.ci_high;
+    return [lo === null ? 0 : lo * 100, hi === null ? 0 : hi * 100];
+  }
+  function bars(group) {
+    var h = '';
+    Object.keys(group || {}).forEach(function (n) {
+      var e = group[n], a = e.active[volKey], r = lohi(a);
+      h += '<div class="row"><div class="name">' + n + '<small>' + num(e.tokens) + ' tokens</small></div>' +
+        '<div class="bar"><i style="width:' + ((a.share || 0) * 100) + '%"></i><u style="left:' + r[0] + '%;width:' + Math.max(r[1] - r[0], 0.6) + '%"></u></div>' +
+        '<div class="pct">' + pct(a.share) + '</div></div>';
+    });
+    return h;
+  }
   var d1 = DATA.checkpoints['1'];
   if (d1 && d1.launchpads) {
     var names = Object.keys(d1.launchpads);
     var html = '<p style="margin-bottom:6px">Active = 24 hour volume of at least ' + volKey + ' USD, checkpoint 1 day, ' + num(d1.valid_checks) + ' valid checks.</p>';
-    names.forEach(function (n) {
-      var e = d1.launchpads[n], a = e.active[volKey];
-      var lo = a.ci_low === null ? 0 : a.ci_low * 100, hi = a.ci_high === null ? 0 : a.ci_high * 100;
-      html += '<div class="row"><div class="name">' + n + '<small>' + num(e.tokens) + ' tokens</small></div>' +
-        '<div class="bar"><i style="width:' + ((a.share || 0) * 100) + '%"></i><u style="left:' + lo + '%;width:' + Math.max(hi - lo, 0.6) + '%"></u></div>' +
-        '<div class="pct">' + pct(a.share) + '</div></div>';
-    });
+    html += bars(d1.launchpads);
     el('day1').innerHTML = html;
+    var vn = d1.venues && Object.keys(d1.venues).length ? bars(d1.venues) : '<p class="pending">No graduation venue in the cohort yet.</p>';
+    el('venues').innerHTML = vn;
     var t = '<table class="tbl"><tr><th>Launchpad</th><th>Tokens</th><th>Active (' + volKey + ' USD)</th><th>Active at ' + DATA.active_volume_usd[1] + ' USD</th><th>Active at ' + DATA.active_volume_usd[2] + ' USD</th><th>Registered alive (reserve)</th><th>Median reserve USD</th><th>Zero or missing reserve</th></tr>';
     names.forEach(function (n) {
       var e = d1.launchpads[n];
@@ -173,15 +185,21 @@ var DATA = /*DATA*/null;
     if (!ok) { later += '<p class="pending">Pending: tokens reach this checkpoint ' + d + ' days after creation. The cohort started on ' + m.first_poll_utc.slice(0, 10) + '.</p>'; return; }
     var names = Object.keys(b.launchpads);
     later += '<p>' + num(b.valid_checks) + ' valid checks.</p>';
-    names.forEach(function (n) {
-      var e = b.launchpads[n], a = e.active[volKey];
-      var lo = a.ci_low === null ? 0 : a.ci_low * 100, hi = a.ci_high === null ? 0 : a.ci_high * 100;
-      later += '<div class="row"><div class="name">' + n + '<small>' + num(e.tokens) + ' tokens</small></div>' +
-        '<div class="bar"><i style="width:' + ((a.share || 0) * 100) + '%"></i><u style="left:' + lo + '%;width:' + Math.max(hi - lo, 0.6) + '%"></u></div>' +
-        '<div class="pct">' + pct(a.share) + '</div></div>';
-    });
+    later += bars(b.launchpads);
   });
   el('later').innerHTML = later;
+  var v = DATA.validation;
+  if (v && v.summary) {
+    var vt = '<table class="tbl"><tr><th>Launchpad</th><th>Pools sampled</th><th>With a ratio</th><th>Median ratio</th><th>Range</th><th>Flagged</th></tr>';
+    Object.keys(v.summary).forEach(function (n) {
+      var s = v.summary[n], f = 0;
+      Object.keys(s.flags || {}).forEach(function (k) { f += s.flags[k]; });
+      vt += '<tr><td>' + n + '</td><td>' + num(s.sampled) + '</td><td>' + num(s.with_ratio) + '</td><td>' + (s.median_ratio === null ? 'n/a' : s.median_ratio + 'x') + '</td><td>' + (s.ratio_min === null ? 'n/a' : s.ratio_min + 'x to ' + s.ratio_max + 'x') + '</td><td>' + f + '</td></tr>';
+    });
+    el('val').innerHTML = vt + '</table><p style="font-size:0.8rem;margin-top:6px">Chain check run ' + v.generated_utc + ' (UTC), ' + num(v.rpc_errors) + ' RPC errors.</p>';
+  } else {
+    el('val').innerHTML = '<p class="pending">Chain check not run yet.</p>';
+  }
 })();
 </script>
 </body>

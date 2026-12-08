@@ -37,8 +37,19 @@ def load_key(cfg):
     return value
 
 
+def api_settings(cfg):
+    '''Base URL and header of the plan in use (config api.plan, overridden by the env var named in api.plan_env_var).'''
+    api = dict(cfg['api'])
+    plan = os.environ.get(api.get('plan_env_var') or '', '') or api.get('plan') or 'pro'
+    if plan not in api.get('plans', {}):
+        raise SystemExit('Unknown CoinGecko plan %r: use one of %s' % (plan, sorted(api.get('plans', {}))))
+    api.update(api['plans'][plan])
+    api['plan'] = plan
+    return api
+
+
 def call(cfg, key, path, params):
-    api = cfg['api']
+    api = api_settings(cfg)
     url = api['base_url'] + path
     if params:
         url += '?' + urllib.parse.urlencode(params)
@@ -52,6 +63,9 @@ def call(cfg, key, path, params):
             if retryable and attempt < api['max_retries']:
                 time.sleep(api['backoff_base_s'] ** (attempt + 1))
                 continue
+            if error.code in (401, 403):
+                raise SystemExit('CoinGecko answered %s for %s: this endpoint is not available with the %s plan '
+                                 'or the key is wrong (set api.plan or COINGECKO_PLAN)' % (error.code, path, api['plan']))
             return error.code, {'error': error.read().decode('utf-8', 'replace')[:200]}
         except Exception as error:
             if attempt < api['max_retries']:

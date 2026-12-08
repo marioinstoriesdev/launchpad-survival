@@ -45,7 +45,9 @@ def to_float(value):
 
 
 def call(cfg, key, path, params):
-    api = cfg['api']
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import common  # noqa: E402
+    api = common.api_settings(cfg)
     url = api['base_url'] + path + '?' + urllib.parse.urlencode(params)
     request = urllib.request.Request(url, headers={api['header_name']: key, 'accept': 'application/json'})
     for attempt in range(api['max_retries'] + 1):
