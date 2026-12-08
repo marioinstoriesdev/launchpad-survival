@@ -183,9 +183,10 @@ validation; no measure defined above was changed.
   launchpad could move in and out of the other group between checkpoints.
 - Intervals: a cluster bootstrap by launch hour, the interval A1 promised. The Wilson interval, which treats
   tokens as independent, is kept in the JSON as a naive reference.
-- Chain check: 50 pools per launchpad; for pumpswap the mints are read first, both vaults are read when the quote
-  mint is wrapped SOL, and the reported reserve is compared with the two-sided value. The earlier check compared a
-  two-sided figure with one vault, which explains part of the disagreement reported under A2. Results are published
+- Chain check: 50 pools per launchpad; for pumpswap the mints are read first to find which side holds wrapped SOL
+  (either can, on chain), both vaults are read, and the reported reserve is compared with the two-sided value. The
+  earlier check compared a two-sided figure with one vault and ignored orientation, so the pumpswap disagreement
+  reported under A2 was at least partly an error of the check, not of the index. Current ratios are on the page. Results are published
   as ratios with flags and RPC error counts. For pump-fun the earlier sample showed the reported reserve at about 0.8
   times the virtual reserve, not equal to it.
 - Consequence: every published figure changes, including those shown before this amendment.

@@ -89,7 +89,7 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
   <p>The study registered "alive" as a total reserve of at least 1,000 USD. It is still computed and shown, next to a per-launchpad reserve diagnostic, because a chain check showed the reported reserve is not comparable across launchpads.</p>
   <div class="card scroll" id="diag"></div>
   <div class="card scroll" id="val"></div>
-  <p>Ratio = reserve reported by the index divided by the value read from Solana (pump-fun: the bonding curve virtual reserve; pumpswap: both pool vaults, after checking the quote mint is wrapped SOL). A ratio near 1 means the index matches the chain. Pools with an unexpected layout or orientation and RPC errors are counted, never dropped.</p>
+  <p>Ratio = reserve reported by the index divided by the value read from Solana (pump-fun: the bonding curve virtual reserve; pumpswap: both pool vaults, valued after finding which side holds wrapped SOL). A ratio near 1 means the index matches the chain. Pools with an unexpected layout or orientation and RPC errors are counted, never dropped.</p>
 
   <h2>Checkpoints 3 and 7 days</h2>
   <div class="card" id="later"></div>

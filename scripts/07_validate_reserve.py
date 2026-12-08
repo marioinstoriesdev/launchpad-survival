@@ -4,8 +4,9 @@ balances read from the chain.
 
 pump-fun: the pool address is the bonding curve account; real and virtual SOL reserves are read from its data and
 the reported reserve is expressed as a ratio of the virtual reserve.
-pumpswap (Amendment A3): the mints are read first; when the quote mint is wrapped SOL both vaults are read and the
-reported reserve is compared with the two-sided value (base amount x base price + quote amount x SOL price).
+pumpswap (Amendment A3): the mints are read first to find the wrapped SOL side (either side can hold it on chain), both
+vaults are read and the reported reserve is compared with the two-sided value (token amount x token price + SOL amount
+x SOL price).
 Pools with an unexpected orientation or layout, RPC errors and ratios outside the configured range are flagged
 and counted, never dropped silently.
 
@@ -137,12 +138,12 @@ def main():
             quote_amt = token_balance(val, b58encode(data[171:203]))
             chain = {'quote_is_wsol': quote_mint == val['wsol_mint'], 'base_is_wsol': base_mint == val['wsol_mint'],
                      'base_amount': base_amt, 'quote_amount': quote_amt}
-            if chain['base_is_wsol']:
-                entry['flags'].append('inverted_orientation')
-            elif not chain['quote_is_wsol']:
-                entry['flags'].append('quote_not_wsol')
-            if chain['quote_is_wsol'] and None not in (base_amt, quote_amt, price, base_price):
-                chain['two_sided_usd'] = round(base_amt * base_price + quote_amt * price, 2)
+            if not (chain['base_is_wsol'] or chain['quote_is_wsol']):
+                entry['flags'].append('no_wsol_side')
+            elif None not in (base_amt, quote_amt, price, base_price):
+                # The index lists the token as base and SOL as quote; on chain either side can hold wrapped SOL.
+                sol_amt, tok_amt = (base_amt, quote_amt) if chain['base_is_wsol'] else (quote_amt, base_amt)
+                chain['two_sided_usd'] = round(tok_amt * base_price + sol_amt * price, 2)
                 if reported and chain['two_sided_usd']:
                     chain['ratio_reported_to_chain'] = round(reported / chain['two_sided_usd'], 3)
             entry['chain'] = chain
@@ -163,6 +164,7 @@ def main():
             for f in r['flags']:
                 flags[f] = flags.get(f, 0) + 1
         summary[dex] = {'sampled': len(rows), 'with_ratio': len(ratios), 'median_ratio': median(ratios),
+                        'wsol_as_chain_base': sum(1 for r in rows if (r.get('chain') or {}).get('base_is_wsol')),
                         'ratio_min': min(ratios) if ratios else None, 'ratio_max': max(ratios) if ratios else None,
                         'flags': flags}
     out_dir = os.path.join(common.ROOT, cfg['analysis']['out_dir'])
