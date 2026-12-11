@@ -14,7 +14,7 @@ after 1, 3 and 7 days, and does it depend on the launchpad that created them?
 ## Status
 
 Running. Probe 01 (data validity) is done. The forward collector has recorded every new
-Solana pool since 2026-12-01 and re-checks each token at 1, 3 and 7 days. The live page is
+Solana pool since 2026-12-04 05:00 UTC and re-checks each token at 1, 3 and 7 days. The live page is
 rebuilt hourly from the collector database. Three amendments are disclosed below (A1, A2, A3);
 A2 and A3 were written after results had been seen.
 
@@ -121,6 +121,12 @@ All pools and tokens analyzed are Solana pools indexed from Solana DEXes and lau
 The validation script reads the bonding curve accounts and the pool vaults directly from Solana (getAccountInfo,
 getTokenAccountBalance) and compares them with what the index reports. That check is what showed the reported
 reserve is not comparable across launchpads (Amendment A2).
+
+## Data retention
+
+The CoinGecko API data collected for this study (the local database, the token-level snapshot attached to the
+GitHub release and the numbers on the live page) is deleted after the hackathon winners are announced, as the
+organizers require. The code, the rules and the amendments stay.
 
 ## Attribution
 
