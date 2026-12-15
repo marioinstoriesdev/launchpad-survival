@@ -47,6 +47,20 @@ Screenshots:
 ![Reserve diagnostic and chain check](docs/img/03_reserve_diagnostic.png)
 ![Day 3 and day 7](docs/img/04_day3_day7.png)
 
+## Demo
+
+Video (3 minutes): VIDEO_LINK
+
+The story: new Solana tokens stop trading within days, and old pools disappear from the index, so the study
+records every token when it appears. Before comparing launchpads it checks the index against Solana: the
+reported reserve follows each launchpad's convention (on pump.fun the virtual bonding curve, not real SOL), so
+trading activity is the comparison. Then the results at day 1, 3 and 7, the limits, and the next step: survival
+split by launch technique. It identifies which technique a launch used; it does not predict how a launch will do.
+
+The live page is the interface: collection counts at the top, day-1 bars by launchpad with their intervals,
+graduation venues in their own block, the reserve diagnostic and the chain check, days 3 and 7, then the design,
+the amendments and the limits. It is rebuilt every hour.
+
 ## New since 1 December
 
 Launchpad Survival was built from 2026-12-04 (first commit 2026-12-04 04:41 UTC): the collector,
@@ -67,7 +81,7 @@ Solana pool since 2026-12-04 05:00 UTC and re-checks each token at 1, 3 and 7 da
 rebuilt hourly from the collector database. Three amendments are disclosed below (A1, A2, A3);
 A2 and A3 were written after results had been seen.
 
-Demo video (3 minutes): VIDEO_LINK
+Demo video: see Demo above.
 
 ## Why a forward study
 
