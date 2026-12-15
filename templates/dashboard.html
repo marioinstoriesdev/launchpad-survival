@@ -71,11 +71,11 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
   <p id="updated" style="margin-top:10px;font-size:0.8rem"></p>
 
   <h2>Day 1: tokens still trading, by launchpad</h2>
-  <p>Share of tokens whose total 24 hour volume across all their pools is at least the stated amount one day after creation. Bars show the share, the grey mark is the 95% interval from a cluster bootstrap by launch hour (tokens launched in the same hour share market conditions, so they are not independent). Only launchpads with at least the minimum token count are listed; the rest are grouped. Graduation venues are shown separately below.</p>
+  <p>Share of tokens whose total 24 hour volume across all their pools is at least the stated amount one day after creation. Bars show the share, the grey mark is the 95% interval from a cluster bootstrap by launch hour (tokens launched in the same hour share market conditions, so they are not independent). Only launchpads with at least the minimum token count are listed; the rest are grouped. Graduation venues are shown separately below. At day 1 the 24 hour window still includes the launch day's own trading, so day 1 mostly shows which tokens traded at launch; days 3 and 7 are the informative checkpoints.</p>
   <div class="card" id="day1"></div>
 
   <div class="card note">
-    <p><b>Read this before quoting a number.</b> This measure ("active") was chosen after the first day-1 results existed, so it is exploratory and not pre-registered (Amendment A2 below). It shows who is still trading, not who is economically alive. One week is one market regime and describes that week only. No claim is made across launchpads beyond the stated intervals.</p>
+    <p><b>Read this before quoting a number.</b> This measure ("active") was chosen after the first day-1 results existed, so it is exploratory and not pre-registered (Amendment A2 below). It shows who is still trading, not who is economically alive. One week is one market regime and describes that week only. No claim is made across launchpads beyond the stated intervals. A launchpad with a few hundred tokens can be dominated by one deployer launching in batches; its interval does not capture that.</p>
   </div>
 
   <div class="card">
@@ -89,16 +89,16 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
   <p>The study registered "alive" as a total reserve of at least 1,000 USD. It is still computed and shown, next to a per-launchpad reserve diagnostic, because a chain check showed the reported reserve is not comparable across launchpads.</p>
   <div class="card scroll" id="diag"></div>
   <div class="card scroll" id="val"></div>
-  <p>Ratio = reserve reported by the index divided by the value read from Solana (pump-fun: the bonding curve virtual reserve; pumpswap: both pool vaults, valued after finding which side holds wrapped SOL). A ratio near 1 means the index matches the chain. Pools with an unexpected layout or orientation and RPC errors are counted, never dropped.</p>
+  <p>Ratio = reserve reported by the index divided by the value read from Solana (pump-fun: the bonding curve virtual reserve; pumpswap: both pool vaults, valued after finding which side holds wrapped SOL). A ratio near 1 means the index matches the chain. For pump-fun that means the index reports the curve's virtual reserve, not the SOL the curve actually holds; for pumpswap it means the reported value matches both vaults. Pools with an unexpected layout or orientation and RPC errors are counted, never dropped.</p>
 
   <h2>Checkpoints 3 and 7 days</h2>
   <div class="card" id="later"></div>
 
-  <h2>Design, fixed before the first cohort</h2>
+  <h2>Design</h2>
   <ul>
     <li><b>Forward cohort.</b> A collector records each new pool when it first appears and re-checks the same token later. Looking back at an index of old pools would miss the pools that were removed.</li>
     <li><b>The token is the unit (Amendment A1).</b> A token that graduates to another pool would be scored as a death if pools were counted. Each token is counted once, assigned to the launchpad of its earliest pool.</li>
-    <li><b>Absent tokens</b> count as not alive in the registered measure and are also reported without them; absence can mean the index dropped the token.</li>
+    <li><b>Absent tokens</b> count as not alive in the registered measure and are also reported without them; absence can mean the index dropped the token.<span id="absent"></span></li>
     <li><b>Coverage.</b> Every poll is logged, possible gaps are flagged, capture lag is measured.</li>
   </ul>
 
@@ -115,12 +115,13 @@ footer .wrap { display: flex; flex-direction: column; gap: 6px; }
     <li>Volume can be wash trading; "active" is not "healthy".</li>
     <li>Tokens that start directly on a launchpad are a different population from tokens that graduate from another one.</li>
     <li>Absence from the index is not verified on chain.</li>
+    <li>Later checkpoints have fewer tokens than day 1, and small launchpads have wide intervals.</li>
   </ul>
 
   <h2>Data and attribution</h2>
-  <p>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>. Chainlytics is not affiliated with CoinGecko or Superteam beyond entering their hackathon. This study is separate from the Chainlytics Verify product.</p>
+  <p>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>. Chainlytics is not affiliated with CoinGecko or Superteam beyond entering their hackathon. This study is separate from the Chainlytics Verify product. The CoinGecko API data collected for it is deleted after the hackathon ends, as the rules require.</p>
   <p>Code and rules: <a href="https://github.com/marioinstoriesdev/launchpad-survival" target="_blank" rel="noopener">github.com/marioinstoriesdev/launchpad-survival</a>.</p>
-  <p>Entry in the <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data" target="_blank" rel="noopener">Long Tail hackathon</a>, Analytics track.</p>
+  <p>Entry in the <a href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data" target="_blank" rel="noopener">Long Tail hackathon</a>, Analytics track.<span id="video"></span></p>
 </main>
 <footer><div class="wrap">
   <span>Chainlytics. Built on Solana. Data by CoinGecko API. Not financial advice.</span>
@@ -143,6 +144,15 @@ var DATA = /*DATA*/null;
   el('stats').innerHTML = cards.map(function (c) {
     return '<div class="stat"><div class="v">' + c[0] + '</div><div class="l">' + c[1] + '</div></div>';
   }).join('');
+  var absent = 0, checked = 0;
+  Object.keys(DATA.checkpoints || {}).forEach(function (d) {
+    var b = DATA.checkpoints[d] || {};
+    ['launchpads', 'venues'].forEach(function (k) {
+      Object.keys(b[k] || {}).forEach(function (n) { checked += b[k][n].tokens; absent += b[k][n].tokens - b[k][n].listed; });
+    });
+  });
+  el('absent').textContent = ' So far ' + num(absent) + ' of ' + num(checked) + ' valid token checks found the token absent.';
+  if (m.video_url) { el('video').innerHTML = ' <a href="' + encodeURI(m.video_url) + '" target="_blank" rel="noopener">Demo video (3 minutes)</a>.'; }
   el('updated').textContent = 'Collecting since ' + m.first_poll_utc + '. Page generated ' + m.generated_utc + ' (UTC).';
   var volKey = String(DATA.active_volume_usd[0]);
   function lohi(a) {

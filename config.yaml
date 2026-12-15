@@ -170,6 +170,8 @@ dashboard:
   out_html_env_var: LPS_OUT_HTML
   out_json_env_var: LPS_OUT_JSON
   lag_sample: 5000
+  # Public link to the demo video; empty hides the link on the page.
+  video_url: ""
 
 # Snapshot of the token-level checks, so anyone can rebuild the analysis and the page without an API key.
 # Too large for git: it is attached to each GitHub release (see README, Reproduce without a key).
