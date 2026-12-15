@@ -2,14 +2,63 @@
 
 Entry for the Long Tail hackathon (CoinGecko API x Superteam), Analytics track.
 
-## Live results
+Which Solana launchpads produce tokens that are still trading one day, three days and one week
+after launch? This is a forward cohort: every new Solana pool is recorded when it appears, and
+each token is followed afterwards, including after it graduates to another venue.
 
-https://chainlytics.dev/launchpad-survival  (rebuilt hourly by scripts/08_build_dashboard.py; Data by CoinGecko API)
+Before comparing launchpads, the study checks whether the numbers can be compared. They often
+cannot: the reserve the index reports for a new token follows each launchpad's own convention,
+so reserve is shown only as a diagnostic and trading activity is the comparison.
+
+Results are descriptive, for one market regime, with intervals clustered by launch hour. Every
+change to the design is disclosed below, including the ones made after results were seen.
+
+Live results: https://chainlytics.dev/launchpad-survival (rebuilt hourly by
+scripts/08_build_dashboard.py). Data by CoinGecko API.
+
+## Results (snapshot 2026-12-15 02:08 UTC)
+
+490,035 tokens in the cohort, collected from 2026-12-04 05:00 UTC; median capture lag 0.8 minutes;
+30,561 collector polls, 6 failed. "Active" means the token's 24 hour volume across all its pools
+is at least 100 USD at the checkpoint (exploratory measure, see Amendment A2). Intervals are 95
+percent, cluster bootstrap by launch hour. The live page has the full table and current figures.
+
+- Day 3: between 0.0 and 5.0 percent of tokens are active, depending on the launchpad.
+  pump-fun 0.77 percent (0.73 to 0.81) of 299,602 tokens.
+- Day 7: pump-fun 0.30 percent (0.26 to 0.34) of 140,459 tokens; meteora-dbc 0.23 percent
+  (0.10 to 0.39) of 4,706; stonkfun and raydium-launchlab about 1.1 percent of about 1,300 each.
+- Day 1 counts the launch day's own trading, so it says little about survival; day 3 and day 7
+  are the informative checkpoints.
+- No token was missing from the index at any checkpoint, so the "absent" rule never applied.
+- Reported reserve is not comparable: the median reported reserve at day 1 is about 1,289 USD
+  for pump-fun and 1,620 USD for raydium-launchlab, but 0.69 USD for meteora-dbc and 0.48 USD for
+  bags-fm, while their day-1 activity is similar or higher. A reserve threshold therefore
+  measures the reporting convention of each launchpad.
+- Chain check (2026-12-08, 50 pools each, 0 RPC errors): for pumpswap, with both vaults read
+  and the wrapped SOL side found, the median ratio of reported to on-chain value is 1.03 (18
+  pools with a ratio). For pump-fun the reported reserve is a median 0.76 times the bonding
+  curve's virtual reserve, with 29 of 50 pools flagged; the real SOL held is not what is
+  reported.
+
+Screenshots:
+
+![Overview](docs/img/01_overview.png)
+![Day 1 by launchpad](docs/img/02_day1_by_launchpad.png)
+![Reserve diagnostic and chain check](docs/img/03_reserve_diagnostic.png)
+![Day 3 and day 7](docs/img/04_day3_day7.png)
+
+## New since 1 December
+
+Launchpad Survival was built from 2026-12-04 (first commit 2026-12-04 04:41 UTC): the collector,
+the token-level tracker, the on-chain reserve check, Amendments A1 to A3 and the live page. It is
+hosted on chainlytics.dev but is separate from Chainlytics Verify and shares no code or data
+with it.
 
 ## Question
 
-Of the tokens launched on Solana, how many are still listed and still hold real liquidity
-after 1, 3 and 7 days, and does it depend on the launchpad that created them?
+Of the tokens launched on Solana, how many are still trading after 1, 3 and 7 days, and does it
+depend on the launchpad that created them? The study first asked whether tokens still hold
+liquidity; Amendment A2 explains why reserve was demoted to a diagnostic.
 
 ## Status
 
@@ -18,7 +67,7 @@ Solana pool since 2026-12-04 05:00 UTC and re-checks each token at 1, 3 and 7 da
 rebuilt hourly from the collector database. Three amendments are disclosed below (A1, A2, A3);
 A2 and A3 were written after results had been seen.
 
-Demo video (3 minutes): link added with the submission.
+Demo video (3 minutes): VIDEO_LINK
 
 ## Why a forward study
 
@@ -97,8 +146,11 @@ LPS_OUT_HTML and LPS_OUT_JSON (names in config.yaml, block dashboard) to write e
 
 ## Reproduce without a key
 
-Each GitHub release carries a snapshot of the token-level checks (token_checks.csv.gz: token, launchpad,
-creation and first-seen time, and each check). With it no API key and no collector are needed:
+The GitHub release carries aggregate results only (results_by_launchpad.csv: counts and intervals
+per launchpad, checkpoint and threshold), so every published figure can be checked without a key.
+Token-level CoinGecko data is not redistributed publicly. With a token-level snapshot
+(token_checks.csv.gz: token, launchpad, creation and first-seen time, and each check, written by
+the live deployment or by your own collector) no API key is needed to rebuild the analysis:
 
     mkdir -p data/snapshot && cp token_checks.csv.gz data/snapshot/
     python3 scripts/06_analyze_tokens.py --snapshot data/snapshot/token_checks.csv.gz
@@ -120,13 +172,14 @@ The live deployment writes the snapshot with python3 scripts/06_analyze_tokens.p
 All pools and tokens analyzed are Solana pools indexed from Solana DEXes and launchpads.
 The validation script reads the bonding curve accounts and the pool vaults directly from Solana (getAccountInfo,
 getTokenAccountBalance) and compares them with what the index reports. That check is what showed the reported
-reserve is not comparable across launchpads (Amendment A2).
+reserve is not comparable across launchpads (Amendment A2). Survival and activity themselves come from the
+index, not from the chain, and nothing is written to Solana.
 
 ## Data retention
 
-The CoinGecko API data collected for this study (the local database, the token-level snapshot attached to the
-GitHub release and the numbers on the live page) is deleted after the hackathon winners are announced, as the
-organizers require. The code, the rules and the amendments stay.
+The CoinGecko API data collected for this study (the local database, any token-level snapshot, the aggregate
+results attached to the GitHub release and the numbers on the live page) is deleted after the hackathon ends,
+as the hackathon rules require. The code, the rules and the amendments stay.
 
 ## Attribution
 
