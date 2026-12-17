@@ -49,7 +49,7 @@ Screenshots:
 
 ## Demo
 
-Video (3 minutes): VIDEO_LINK
+Video (3 minutes): https://youtu.be/XLosEkTRab4
 
 The story: new Solana tokens stop trading within days, and old pools disappear from the index, so the study
 records every token when it appears. Before comparing launchpads it checks the index against Solana: the
